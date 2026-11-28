@@ -306,6 +306,8 @@ st.markdown(
         🌴 <b>NusaFind</b> | Pencarian Destinasi Wisata Indonesia
         <br>
         Implementasi Algoritma Naive String Matching
+        <br> 
+        Kayla Sabrina - Mirza Zulfadhli - Mutiara Putri
     </div>
     """,
     unsafe_allow_html=True
