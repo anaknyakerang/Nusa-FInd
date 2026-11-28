@@ -173,7 +173,7 @@ keyword = st.text_input(
 )
 
 cari = st.button(
-    "🔍 Cari Destinasi",
+    "Cari Destinasi",
     use_container_width=True,
     type="primary"
 )
@@ -303,11 +303,9 @@ st.divider()
 st.markdown(
     """
     <div style="text-align:center; color:#718477; padding:10px;">
-        🌴 <b>NusaFind</b> | Pencarian Destinasi Wisata Indonesia
+        <b>Kayla Sabrina - Mirza Zulfadhli - Mutiara Putri<b>
         <br>
-        Implementasi Algoritma Naive String Matching
-        <br> 
-        Kayla Sabrina - Mirza Zulfadhli - Mutiara Putri
+        ---- Naive String Matching Algorithm ---- 
     </div>
     """,
     unsafe_allow_html=True
