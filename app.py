@@ -3,6 +3,16 @@ import streamlit as st
 import pandas as pd
 import time
 
+# =====================================
+# KONFIGURASI HALAMAN
+# =====================================
+
+st.set_page_config(
+    page_title="NusaFind",
+    page_icon="🌴",
+    layout="wide"
+)
+
 
 # =====================================
 # ALGORITMA NAIVE STRING MATCHING
@@ -42,35 +52,138 @@ def naive_string_matching(text, pattern):
 # =====================================
 
 df = pd.read_csv("tourism_with_id.csv")
+df["Description"] = df["Description"].fillna("")
 
 
 # =====================================
-# TAMPILAN NUSAFIND
+# CSS TAMPILAN
 # =====================================
 
-st.set_page_config(
-    page_title="NusaFind",
-    page_icon="🌴",
-    layout="wide"
+st.markdown("""
+<style>
+
+.stApp {
+    background-color: #F5F8F5;
+}
+
+.main .block-container {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
+.hero {
+    background: linear-gradient(120deg, #164E3D, #2D8063);
+    padding: 35px;
+    border-radius: 18px;
+    color: white;
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.hero h1 {
+    color: white;
+    font-size: 42px;
+    margin-bottom: 8px;
+}
+
+.hero p {
+    color: #E4F1E9;
+    font-size: 16px;
+}
+
+.section-title {
+    color: #205B46;
+    font-size: 23px;
+    font-weight: bold;
+    margin-top: 15px;
+    margin-bottom: 8px;
+}
+
+.result-card {
+    background-color: white;
+    border: 1px solid #DCE8DF;
+    border-left: 5px solid #2D8063;
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 13px;
+}
+
+.result-card h4 {
+    color: #205B46;
+    margin: 0 0 8px 0;
+}
+
+.result-card p {
+    color: #52665A;
+    margin: 4px 0;
+}
+
+div.stButton > button {
+    background-color: #247653;
+    color: white;
+    border-radius: 10px;
+    border: none;
+    font-weight: bold;
+    padding: 10px;
+}
+
+div.stButton > button:hover {
+    background-color: #164E3D;
+    color: white;
+    border: none;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
+# =====================================
+# HEADER NUSAFIND
+# =====================================
+
+st.markdown("""
+<div class="hero">
+    <h1>🌴 NusaFind</h1>
+    <p>
+        Temukan keindahan wisata Indonesia
+        melalui pencarian kata kunci pada deskripsi destinasi.
+    </p>
+</div>
+""", unsafe_allow_html=True)
+
+
+# =====================================
+# BAGIAN PENCARIAN
+# =====================================
+
+st.markdown(
+    '<div class="section-title">🔎 Cari Destinasi Wisata</div>',
+    unsafe_allow_html=True
 )
-
-st.title("🌴 NusaFind")
 
 st.write(
-    "Temukan destinasi wisata Indonesia "
-    "berdasarkan kata kunci pada deskripsinya."
+    "Masukkan kata kunci untuk menemukan destinasi wisata "
+    "yang sesuai dengan keinginanmu."
 )
 
-st.divider()
-
-# Input kata kunci
 keyword = st.text_input(
-    "Masukkan kata kunci wisata:",
-    placeholder="Contoh: pantai, gunung, museum"
+    "Kata kunci",
+    placeholder="Contoh: pantai, gunung, museum",
+    label_visibility="collapsed"
 )
 
-# Tombol pencarian
-if st.button("🔍 Cari Destinasi"):
+cari = st.button(
+    "🔍 Cari Destinasi",
+    use_container_width=True,
+    type="primary"
+)
+
+
+# =====================================
+# PROSES PENCARIAN
+# =====================================
+
+if cari:
 
     if keyword.strip() == "":
         st.warning("Masukkan kata kunci terlebih dahulu.")
@@ -89,7 +202,7 @@ if st.button("🔍 Cari Destinasi"):
 
             positions, comparisons = naive_string_matching(
                 description.lower(),
-                keyword.lower()
+                keyword.strip().lower()
             )
 
             total_comparisons += comparisons
@@ -108,14 +221,22 @@ if st.button("🔍 Cari Destinasi"):
 
         execution_time = (end_time - start_time) * 1000
 
-        # Menampilkan hasil
+
+        # =====================================
+        # STATISTIK PENCARIAN
+        # =====================================
+
         st.divider()
-        st.subheader("Hasil Pencarian")
+
+        st.markdown(
+            '<div class="section-title">📊 Statistik Pencarian</div>',
+            unsafe_allow_html=True
+        )
 
         col1, col2, col3 = st.columns(3)
 
         col1.metric(
-            "Total Destinasi",
+            "Total Data Dataset",
             len(df)
         )
 
@@ -130,25 +251,62 @@ if st.button("🔍 Cari Destinasi"):
         )
 
         st.metric(
-            "Waktu Eksekusi",
+            "⏱️ Waktu Eksekusi",
             f"{execution_time:.4f} ms"
+        )
+
+
+        # =====================================
+        # HASIL PENCARIAN
+        # =====================================
+
+        st.divider()
+
+        st.markdown(
+            '<div class="section-title">📍 Hasil Pencarian</div>',
+            unsafe_allow_html=True
         )
 
         if len(results) > 0:
 
             st.success(
-                f"Ditemukan {len(results)} destinasi wisata!"
+                f"Ditemukan {len(results)} destinasi wisata "
+                f"untuk kata kunci '{keyword}'."
             )
 
-            result_df = pd.DataFrame(results)
+            for result in results:
 
-            st.dataframe(
-                result_df,
-                use_container_width=True
-            )
+                st.markdown(f"""
+                <div class="result-card">
+                    <h4>📌 {result['Nama Destinasi']}</h4>
+                    <p>📍 Kota: {result['Kota']}</p>
+                    <p>🏷️ Kategori: {result['Kategori']}</p>
+                    <p>🔎 Jumlah Kemunculan Kata Kunci:
+                    {result['Jumlah Kemunculan']}</p>
+                </div>
+                """, unsafe_allow_html=True)
 
         else:
 
             st.warning(
-                "Tidak ditemukan destinasi yang sesuai."
+                "Tidak ditemukan destinasi yang sesuai "
+                "dengan kata kunci tersebut."
             )
+
+
+# =====================================
+# FOOTER
+# =====================================
+
+st.divider()
+
+st.markdown(
+    """
+    <div style="text-align:center; color:#718477; padding:10px;">
+        🌴 <b>NusaFind</b> | Pencarian Destinasi Wisata Indonesia
+        <br>
+        Implementasi Algoritma Naive String Matching
+    </div>
+    """,
+    unsafe_allow_html=True
+)
