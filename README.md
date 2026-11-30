@@ -14,11 +14,11 @@ Hasil pencarian dilengkapi dengan informasi destinasi dan metrik pengukuran algo
 
 ## Fitur
 
-- **Pencarian Kata Kunci** — Mencari destinasi wisata berdasarkan kata atau frasa dalam deskripsi.
-- **Informasi Destinasi** — Menampilkan nama destinasi dan kota asal.
-- **Jumlah Kemunculan** — Menghitung banyaknya kemunculan kata kunci dalam deskripsi.
-- **Perbandingan Karakter** — Menampilkan jumlah perbandingan karakter selama proses pencarian.
-- **Waktu Eksekusi** — Mengukur waktu yang dibutuhkan algoritma untuk menyelesaikan pencarian.
+- **Pencarian Kata Kunci** - Mencari destinasi wisata berdasarkan kata atau frasa dalam deskripsi.
+- **Informasi Destinasi** - Menampilkan nama destinasi dan kota asal.
+- **Jumlah Kemunculan** - Menghitung banyaknya kemunculan kata kunci dalam deskripsi.
+- **Perbandingan Karakter** - Menampilkan jumlah perbandingan karakter selama proses pencarian.
+- **Waktu Eksekusi** - Mengukur waktu yang dibutuhkan algoritma untuk menyelesaikan pencarian.
 
 ## Algoritma
 
