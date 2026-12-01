@@ -2,7 +2,6 @@
 import streamlit as st
 import pandas as pd
 import time
-
 # =====================================
 # KONFIGURASI HALAMAN
 # =====================================
@@ -13,6 +12,12 @@ st.set_page_config(
     layout="wide"
 )
 
+def choiceAlgorithm(c : String):
+    if c == "iterative":
+    #    blom diisi entar ya
+    elif c == "rekursif":
+    # blom
+    
 
 # =====================================
 # ALGORITMA NAIVE STRING MATCHING
