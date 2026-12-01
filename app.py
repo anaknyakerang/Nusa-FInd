@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 import time
@@ -12,11 +11,13 @@ st.set_page_config(
     layout="wide"
 )
 
-def choiceAlgorithm(c : String):
+def choiceAlgorithm(c : str):
     if c == "iterative":
     #    blom diisi entar ya
+        print ("iterative")
     elif c == "rekursif":
     # blom
+        print("iya")
     
 
 # =====================================
@@ -50,6 +51,35 @@ def naive_string_matching(text, pattern):
             positions.append(i)
 
     return positions, comparisons
+# rekusifnya
+def naive_recursive(text, pattern):
+    n = len(text)
+    m = len(pattern)
+
+    if m == 0 or m > n:
+        return [], 0
+
+    # Fungsi rekursif dalam (pengganti loop while j < m)
+    def match_chars(i, j, comparisons):
+        comparisons += 1
+        if text[i + j] != pattern[j]:
+            return False, comparisons
+        if j + 1 == m:
+            return True, comparisons
+        return match_chars(i, j + 1, comparisons)
+
+    # Fungsi rekursif luar (pengganti loop for i in range(n - m + 1))
+    def search_index(i, positions, comparisons):
+        if i > n - m:
+            return positions, comparisons
+
+        is_match, comparisons = match_chars(i, 0, comparisons)
+        if is_match:
+            positions.append(i)
+
+        return search_index(i + 1, positions, comparisons)
+
+    return search_index(0, [], 0)
 
 
 # =====================================
@@ -175,6 +205,15 @@ keyword = st.text_input(
     "Kata kunci",
     placeholder="Contoh: pantai, gunung, museum",
     label_visibility="collapsed"
+)
+
+# input size
+size = st.number_input(
+    "Input Size (Jumlah Data)",
+    min_value=1,
+    max_value=len(df),
+    value=50,
+    step=25
 )
 
 cari = st.button(
