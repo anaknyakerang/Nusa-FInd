@@ -1,6 +1,9 @@
+
 import streamlit as st
 import pandas as pd
 import time
+
+
 # =====================================
 # KONFIGURASI HALAMAN
 # =====================================
@@ -11,17 +14,26 @@ st.set_page_config(
     layout="wide"
 )
 
-def choiceAlgorithm(c : str):
-    if c == "iterative":
-    #    blom diisi entar ya
-        print ("iterative")
-    elif c == "rekursif":
-    # blom
-        print("iya")
-    
+
+# =====================================
+# PILIHAN ALGORITMA
+# =====================================
+
+def choiceAlgorithm(c: str):
+
+    if c == "Iteratif":
+        return "iterative"
+
+    elif c == "Rekursif":
+        return "rekursif"
+
+    else:
+        return "keduanya"
+
 
 # =====================================
 # ALGORITMA NAIVE STRING MATCHING
+# ITERATIF
 # =====================================
 
 def naive_string_matching(text, pattern):
@@ -40,6 +52,7 @@ def naive_string_matching(text, pattern):
         j = 0
 
         while j < m:
+
             comparisons += 1
 
             if text[i + j] != pattern[j]:
@@ -51,35 +64,142 @@ def naive_string_matching(text, pattern):
             positions.append(i)
 
     return positions, comparisons
-# rekusifnya
+
+
+# =====================================
+# ALGORITMA NAIVE STRING MATCHING
+# REKURSIF
+# =====================================
+
 def naive_recursive(text, pattern):
+
     n = len(text)
     m = len(pattern)
 
+    positions = []
+    comparisons = 0
+
     if m == 0 or m > n:
-        return [], 0
+        return positions, comparisons
 
-    # Fungsi rekursif dalam (pengganti loop while j < m)
-    def match_chars(i, j, comparisons):
+    # Rekursif untuk membandingkan karakter
+    def match_chars(i, j):
+
+        nonlocal comparisons
+
+        if j == m:
+            return True
+
         comparisons += 1
+
         if text[i + j] != pattern[j]:
-            return False, comparisons
-        if j + 1 == m:
-            return True, comparisons
-        return match_chars(i, j + 1, comparisons)
+            return False
 
-    # Fungsi rekursif luar (pengganti loop for i in range(n - m + 1))
-    def search_index(i, positions, comparisons):
-        if i > n - m:
-            return positions, comparisons
+        return match_chars(i, j + 1)
 
-        is_match, comparisons = match_chars(i, 0, comparisons)
-        if is_match:
-            positions.append(i)
+    # Rekursif untuk memeriksa posisi pencarian
+    def search_index(start, end):
 
-        return search_index(i + 1, positions, comparisons)
+        if start > end:
+            return
 
-    return search_index(0, [], 0)
+        if start == end:
+
+            if match_chars(start, 0):
+                positions.append(start)
+
+            return
+
+        # Membagi rentang posisi menjadi dua
+        mid = (start + end) // 2
+
+        search_index(start, mid)
+
+        search_index(mid + 1, end)
+
+    search_index(0, n - m)
+
+    return positions, comparisons
+
+
+# =====================================
+# FUNGSI PROSES PENCARIAN
+# =====================================
+
+def search_dataset(data, keyword, algorithm):
+
+    results = []
+    total_comparisons = 0
+
+    for _, row in data.iterrows():
+
+        description = str(row["Description"]).lower()
+
+        if algorithm == "iterative":
+
+            positions, comparisons = naive_string_matching(
+                description,
+                keyword
+            )
+
+        else:
+
+            positions, comparisons = naive_recursive(
+                description,
+                keyword
+            )
+
+        total_comparisons += comparisons
+
+        if len(positions) > 0:
+
+            results.append({
+
+                "Nama Destinasi": row["Place_Name"],
+
+                "Kota": row["City"],
+
+                "Kategori": row["Category"],
+
+                "Jumlah Kemunculan": len(positions)
+
+            })
+
+    return results, total_comparisons
+
+
+# =====================================
+# FUNGSI MENGUKUR RUNNING TIME
+# =====================================
+
+def measure_running_time(
+    data,
+    keyword,
+    algorithm,
+    repetitions=3
+):
+
+    execution_times = []
+
+    for _ in range(repetitions):
+
+        start_time = time.perf_counter()
+
+        search_dataset(
+            data,
+            keyword,
+            algorithm
+        )
+
+        end_time = time.perf_counter()
+
+        execution_time = (
+            end_time - start_time
+        ) * 1000
+
+        execution_times.append(execution_time)
+
+    return sum(execution_times) / len(execution_times)
 
 
 # =====================================
@@ -87,6 +207,7 @@ def naive_recursive(text, pattern):
 # =====================================
 
 df = pd.read_csv("tourism_with_id.csv")
+
 df["Description"] = df["Description"].fillna("")
 
 
@@ -207,7 +328,25 @@ keyword = st.text_input(
     label_visibility="collapsed"
 )
 
-# input size
+
+# =====================================
+# PILIHAN ALGORITMA
+# =====================================
+
+algorithm_choice = st.selectbox(
+    "Pilih Algoritma",
+    [
+        "Iteratif",
+        "Rekursif",
+        "Bandingkan Keduanya"
+    ]
+)
+
+
+# =====================================
+# INPUT SIZE
+# =====================================
+
 size = st.number_input(
     "Input Size (Jumlah Data)",
     min_value=1,
@@ -216,8 +355,13 @@ size = st.number_input(
     step=25
 )
 
+
+# =====================================
+# TOMBOL PENCARIAN
+# =====================================
+
 cari = st.button(
-    "Cari Destinasi",
+    "🔍 Cari Destinasi",
     use_container_width=True,
     type="primary"
 )
@@ -230,40 +374,57 @@ cari = st.button(
 if cari:
 
     if keyword.strip() == "":
+
         st.warning("Masukkan kata kunci terlebih dahulu.")
 
     else:
 
-        results = []
-        total_comparisons = 0
+        # Mengambil data sesuai input size
+        data_input = df.head(int(size))
+
+        pattern = keyword.strip().lower()
+
+        selected_algorithm = choiceAlgorithm(
+            algorithm_choice
+        )
+
+
+        # =====================================
+        # MENJALANKAN ALGORITMA PILIHAN
+        # =====================================
 
         start_time = time.perf_counter()
 
-        # Memeriksa setiap destinasi
-        for _, row in df.iterrows():
+        if selected_algorithm == "iterative":
 
-            description = str(row["Description"])
-
-            positions, comparisons = naive_string_matching(
-                description.lower(),
-                keyword.strip().lower()
+            results, total_comparisons = search_dataset(
+                data_input,
+                pattern,
+                "iterative"
             )
 
-            total_comparisons += comparisons
+        elif selected_algorithm == "rekursif":
 
-            # Menyimpan destinasi yang ditemukan
-            if len(positions) > 0:
+            results, total_comparisons = search_dataset(
+                data_input,
+                pattern,
+                "rekursif"
+            )
 
-                results.append({
-                    "Nama Destinasi": row["Place_Name"],
-                    "Kota": row["City"],
-                    "Kategori": row["Category"],
-                    "Jumlah Kemunculan": len(positions)
-                })
+        else:
+
+            # Hasil pencarian utama menggunakan iteratif
+            results, total_comparisons = search_dataset(
+                data_input,
+                pattern,
+                "iterative"
+            )
 
         end_time = time.perf_counter()
 
-        execution_time = (end_time - start_time) * 1000
+        execution_time = (
+            end_time - start_time
+        ) * 1000
 
 
         # =====================================
@@ -280,8 +441,8 @@ if cari:
         col1, col2, col3 = st.columns(3)
 
         col1.metric(
-            "Total Data Dataset",
-            len(df)
+            "Input Size",
+            len(data_input)
         )
 
         col2.metric(
@@ -338,6 +499,183 @@ if cari:
             )
 
 
+        # =====================================
+        # PENGATURAN INPUT SIZE PENGUJIAN
+        # =====================================
+
+        benchmark_sizes = [
+            x for x in [25, 50, 100, 200, 300, 437]
+            if x <= int(size)
+        ]
+
+        if int(size) not in benchmark_sizes:
+            benchmark_sizes.append(int(size))
+
+        benchmark_sizes = sorted(set(benchmark_sizes))
+
+
+        # =====================================
+        # PERBANDINGAN RUNNING TIME
+        # =====================================
+
+        if selected_algorithm == "keduanya":
+
+            st.divider()
+
+            st.markdown(
+                '<div class="section-title">⚖️ Perbandingan Running Time</div>',
+                unsafe_allow_html=True
+            )
+
+            st.write(
+                "Pengujian dilakukan menggunakan kata kunci "
+                "dan data yang sama untuk kedua algoritma."
+            )
+
+            benchmark_results = []
+
+            progress = st.progress(0)
+
+            for index, input_size in enumerate(benchmark_sizes):
+
+                sample_data = df.head(input_size)
+
+                iterative_time = measure_running_time(
+                    sample_data,
+                    pattern,
+                    "iterative"
+                )
+
+                recursive_time = measure_running_time(
+                    sample_data,
+                    pattern,
+                    "rekursif"
+                )
+
+                benchmark_results.append({
+
+                    "Input Size": input_size,
+
+                    "Iteratif (ms)": iterative_time,
+
+                    "Rekursif (ms)": recursive_time
+
+                })
+
+                progress.progress(
+                    (index + 1) / len(benchmark_sizes)
+                )
+
+            progress.empty()
+
+            benchmark_df = pd.DataFrame(benchmark_results)
+
+
+            # TABEL PERBANDINGAN
+
+            st.markdown("### 📋 Tabel Hasil Pengujian")
+
+            st.dataframe(
+                benchmark_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+
+            # GRAFIK PERBANDINGAN
+
+            st.markdown("### 📈 Grafik Running Time")
+
+            chart_data = benchmark_df.set_index("Input Size")
+
+            st.line_chart(
+                chart_data[
+                    ["Iteratif (ms)", "Rekursif (ms)"]
+                ],
+                x_label="Input Size (Jumlah Destinasi)",
+                y_label="Running Time (ms)"
+            )
+
+
+        # =====================================
+        # RUNNING TIME ALGORITMA TUNGGAL
+        # =====================================
+
+        else:
+
+            st.divider()
+
+            st.markdown(
+                '<div class="section-title">📈 Running Time Algoritma</div>',
+                unsafe_allow_html=True
+            )
+
+            benchmark_results = []
+
+            progress = st.progress(0)
+
+            for index, input_size in enumerate(benchmark_sizes):
+
+                sample_data = df.head(input_size)
+
+                execution_time = measure_running_time(
+                    sample_data,
+                    pattern,
+                    selected_algorithm
+                )
+
+                benchmark_results.append({
+
+                    "Input Size": input_size,
+
+                    "Running Time (ms)": execution_time
+
+                })
+
+                progress.progress(
+                    (index + 1) / len(benchmark_sizes)
+                )
+
+            progress.empty()
+
+            benchmark_df = pd.DataFrame(benchmark_results)
+
+
+            # TABEL RUNNING TIME
+
+            st.markdown("### 📋 Tabel Hasil Pengujian")
+
+            st.dataframe(
+                benchmark_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+
+            # GRAFIK RUNNING TIME
+
+            st.markdown("### 📈 Grafik Running Time")
+
+            chart_data = benchmark_df.set_index("Input Size")
+
+            st.line_chart(
+                chart_data["Running Time (ms)"],
+                x_label="Input Size (Jumlah Destinasi)",
+                y_label="Running Time (ms)"
+            )
+
+
+        # =====================================
+        # KETERANGAN HASIL
+        # =====================================
+
+        st.info(
+            "Running time pada tabel merupakan rata-rata dari "
+            "3 kali pengujian untuk setiap input size. "
+            "Hasil dapat berbeda tergantung kondisi komputer."
+        )
+
+
 # =====================================
 # FOOTER
 # =====================================
@@ -347,9 +685,9 @@ st.divider()
 st.markdown(
     """
     <div style="text-align:center; color:#718477; padding:10px;">
-        <b>Kayla Sabrina - Mirza Zulfadhli - Mutiara Putri<b>
+        <b>Kayla Sabrina - Mirza Zulfadhli - Mutiara Putri</b>
         <br>
-        ---- Naive String Matching Algorithm ---- 
+        ---- Naive String Matching Algorithm ----
     </div>
     """,
     unsafe_allow_html=True
