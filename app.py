@@ -14,6 +14,8 @@ st.set_page_config(
 )
 
 
+
+
 # =====================================
 # ALGORITMA NAIVE STRING MATCHING
 # =====================================
@@ -30,7 +32,6 @@ def naive_string_matching(text, pattern):
         return positions, comparisons
 
     for i in range(n - m + 1):
-
         j = 0
 
         while j < m:
