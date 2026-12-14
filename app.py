@@ -1,27 +1,53 @@
+"""
+NusaFind - Backend API (Flask)
+Pencarian kata kunci pada deskripsi destinasi wisata Indonesia
+menggunakan Naive String Matching (iteratif & rekursif).
 
-import streamlit as st
-import pandas as pd
+Jalankan:  python app.py
+Default :  http://127.0.0.1:8084  (ubah via env PORT)
+"""
+
+import os
 import time
 
-# =====================================
-# KONFIGURASI HALAMAN
-# =====================================
-
-st.set_page_config(
-    page_title="NusaFind",
-    page_icon="🌴",
-    layout="wide"
-)
-
-
-
+import pandas as pd
+from flask import Flask, jsonify, request
 
 # =====================================
-# ALGORITMA NAIVE STRING MATCHING
+# KONFIGURASI
+# =====================================
+
+DATASET_PATH = os.getenv("DATASET_PATH", "tourism_with_id.csv")
+HOST = os.getenv("HOST", "127.0.0.1")
+PORT = int(os.getenv("PORT", "8084"))
+DEFAULT_REPETITIONS = 3
+BENCHMARK_SIZES = [25, 50, 100, 200, 300, 437]
+
+ALGORITHMS = {"iteratif", "rekursif", "keduanya"}
+
+app = Flask(__name__)
+app.json.ensure_ascii = False        # tampilkan karakter Unicode apa adanya
+app.json.sort_keys = False           # pertahankan urutan field
+
+
+# =====================================
+# DATASET
+# =====================================
+
+def load_dataset(path):
+    data = pd.read_csv(path)
+    data["Description"] = data["Description"].fillna("")
+    return data
+
+
+df = load_dataset(DATASET_PATH)
+
+
+# =====================================
+# ALGORITMA NAIVE STRING MATCHING - ITERATIF
 # =====================================
 
 def naive_string_matching(text, pattern):
-
     n = len(text)
     m = len(pattern)
 
@@ -49,265 +75,261 @@ def naive_string_matching(text, pattern):
 
 
 # =====================================
-# MEMUAT DATASET
+# ALGORITMA NAIVE STRING MATCHING - REKURSIF
 # =====================================
 
-df = pd.read_csv("tourism_with_id.csv")
-df["Description"] = df["Description"].fillna("")
+def naive_recursive(text, pattern):
+    n = len(text)
+    m = len(pattern)
 
+    positions = []
+    comparisons = 0
 
-# =====================================
-# CSS TAMPILAN
-# =====================================
+    if m == 0 or m > n:
+        return positions, comparisons
 
-st.markdown("""
-<style>
+    def match_chars(i, j):
+        nonlocal comparisons
 
-.stApp {
-    background-color: #F5F8F5;
-}
+        if j == m:
+            return True
 
-.main .block-container {
-    padding-top: 2rem;
-    padding-bottom: 3rem;
-}
+        comparisons += 1
 
-.hero {
-    background: linear-gradient(120deg, #164E3D, #2D8063);
-    padding: 35px;
-    border-radius: 18px;
-    color: white;
-    text-align: center;
-    margin-bottom: 25px;
-}
+        if text[i + j] != pattern[j]:
+            return False
 
-.hero h1 {
-    color: white;
-    font-size: 42px;
-    margin-bottom: 8px;
-}
+        return match_chars(i, j + 1)
 
-.hero p {
-    color: #E4F1E9;
-    font-size: 16px;
-}
+    def search_index(start, end):
+        if start > end:
+            return
 
-.section-title {
-    color: #205B46;
-    font-size: 23px;
-    font-weight: bold;
-    margin-top: 15px;
-    margin-bottom: 8px;
-}
+        if start == end:
+            if match_chars(start, 0):
+                positions.append(start)
+            return
 
-.result-card {
-    background-color: white;
-    border: 1px solid #DCE8DF;
-    border-left: 5px solid #2D8063;
-    border-radius: 12px;
-    padding: 18px;
-    margin-bottom: 13px;
-}
+        mid = (start + end) // 2
+        search_index(start, mid)
+        search_index(mid + 1, end)
 
-.result-card h4 {
-    color: #205B46;
-    margin: 0 0 8px 0;
-}
+    search_index(0, n - m)
 
-.result-card p {
-    color: #52665A;
-    margin: 4px 0;
-}
-
-div.stButton > button {
-    background-color: #247653;
-    color: white;
-    border-radius: 10px;
-    border: none;
-    font-weight: bold;
-    padding: 10px;
-}
-
-div.stButton > button:hover {
-    background-color: #164E3D;
-    color: white;
-    border: none;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-
-# =====================================
-# HEADER NUSAFIND
-# =====================================
-
-st.markdown("""
-<div class="hero">
-    <h1>🌴 NusaFind</h1>
-    <p>
-        Temukan keindahan wisata Indonesia
-        melalui pencarian kata kunci pada deskripsi destinasi.
-    </p>
-</div>
-""", unsafe_allow_html=True)
-
-
-# =====================================
-# BAGIAN PENCARIAN
-# =====================================
-
-st.markdown(
-    '<div class="section-title">🔎 Cari Destinasi Wisata</div>',
-    unsafe_allow_html=True
-)
-
-st.write(
-    "Masukkan kata kunci untuk menemukan destinasi wisata "
-    "yang sesuai dengan keinginanmu."
-)
-
-keyword = st.text_input(
-    "Kata kunci",
-    placeholder="Contoh: pantai, gunung, museum",
-    label_visibility="collapsed"
-)
-
-cari = st.button(
-    "Cari Destinasi",
-    use_container_width=True,
-    type="primary"
-)
+    positions.sort()
+    return positions, comparisons
 
 
 # =====================================
 # PROSES PENCARIAN
 # =====================================
 
-if cari:
+def search_dataset(data, keyword, algorithm):
+    """algorithm: 'iteratif' atau 'rekursif'."""
+    matcher = naive_string_matching if algorithm == "iteratif" else naive_recursive
 
-    if keyword.strip() == "":
-        st.warning("Masukkan kata kunci terlebih dahulu.")
+    results = []
+    total_comparisons = 0
 
-    else:
+    for _, row in data.iterrows():
+        description = str(row["Description"]).lower()
+        positions, comparisons = matcher(description, keyword)
+        total_comparisons += comparisons
 
-        results = []
-        total_comparisons = 0
+        if positions:
+            results.append({
+                "nama_destinasi": row["Place_Name"],
+                "kota": row["City"],
+                "kategori": row["Category"],
+                "jumlah_kemunculan": len(positions),
+            })
 
-        start_time = time.perf_counter()
-
-        # Memeriksa setiap destinasi
-        for _, row in df.iterrows():
-
-            description = str(row["Description"])
-
-            positions, comparisons = naive_string_matching(
-                description.lower(),
-                keyword.strip().lower()
-            )
-
-            total_comparisons += comparisons
-
-            # Menyimpan destinasi yang ditemukan
-            if len(positions) > 0:
-
-                results.append({
-                    "Nama Destinasi": row["Place_Name"],
-                    "Kota": row["City"],
-                    "Kategori": row["Category"],
-                    "Jumlah Kemunculan": len(positions)
-                })
-
-        end_time = time.perf_counter()
-
-        execution_time = (end_time - start_time) * 1000
+    return results, total_comparisons
 
 
-        # =====================================
-        # STATISTIK PENCARIAN
-        # =====================================
+def run_search(data, keyword, algorithm):
+    """Jalankan satu algoritma dan ukur waktu eksekusinya."""
+    start = time.perf_counter()
+    results, comparisons = search_dataset(data, keyword, algorithm)
+    elapsed_ms = (time.perf_counter() - start) * 1000
 
-        st.divider()
-
-        st.markdown(
-            '<div class="section-title">📊 Statistik Pencarian</div>',
-            unsafe_allow_html=True
-        )
-
-        col1, col2, col3 = st.columns(3)
-
-        col1.metric(
-            "Total Data Dataset",
-            len(df)
-        )
-
-        col2.metric(
-            "Destinasi Ditemukan",
-            len(results)
-        )
-
-        col3.metric(
-            "Perbandingan Karakter",
-            total_comparisons
-        )
-
-        st.metric(
-            "⏱️ Waktu Eksekusi",
-            f"{execution_time:.4f} ms"
-        )
-
-
-        # =====================================
-        # HASIL PENCARIAN
-        # =====================================
-
-        st.divider()
-
-        st.markdown(
-            '<div class="section-title">📍 Hasil Pencarian</div>',
-            unsafe_allow_html=True
-        )
-
-        if len(results) > 0:
-
-            st.success(
-                f"Ditemukan {len(results)} destinasi wisata "
-                f"untuk kata kunci '{keyword}'."
-            )
-
-            for result in results:
-
-                st.markdown(f"""
-                <div class="result-card">
-                    <h4>📌 {result['Nama Destinasi']}</h4>
-                    <p>📍 Kota: {result['Kota']}</p>
-                    <p>🏷️ Kategori: {result['Kategori']}</p>
-                    <p>🔎 Jumlah Kemunculan Kata Kunci:
-                    {result['Jumlah Kemunculan']}</p>
-                </div>
-                """, unsafe_allow_html=True)
-
-        else:
-
-            st.warning(
-                "Tidak ditemukan destinasi yang sesuai "
-                "dengan kata kunci tersebut."
-            )
+    return {
+        "algoritma": algorithm,
+        "jumlah_ditemukan": len(results),
+        "perbandingan_karakter": comparisons,
+        "waktu_eksekusi_ms": round(elapsed_ms, 4),
+        "hasil": results,
+    }
 
 
 # =====================================
-# FOOTER
+# BENCHMARK RUNNING TIME
 # =====================================
 
-st.divider()
+def measure_running_time(data, keyword, algorithm, repetitions=DEFAULT_REPETITIONS):
+    times = []
 
-st.markdown(
+    for _ in range(repetitions):
+        start = time.perf_counter()
+        search_dataset(data, keyword, algorithm)
+        times.append((time.perf_counter() - start) * 1000)
+
+    return sum(times) / len(times)
+
+
+def build_benchmark_sizes(size):
+    sizes = [x for x in BENCHMARK_SIZES if x <= size]
+    sizes.append(size)
+    return sorted(set(sizes))
+
+
+def run_benchmark(keyword, algorithms, size, repetitions):
+    rows = []
+
+    for input_size in build_benchmark_sizes(size):
+        sample = df.head(input_size)
+        row = {"input_size": input_size}
+
+        for algo in algorithms:
+            row[f"{algo}_ms"] = round(
+                measure_running_time(sample, keyword, algo, repetitions), 4
+            )
+
+        rows.append(row)
+
+    return rows
+
+
+# =====================================
+# VALIDASI INPUT
+# =====================================
+
+class BadRequest(Exception):
+    def __init__(self, message, status=400):
+        super().__init__(message)
+        self.message = message
+        self.status = status
+
+
+def parse_params(source):
+    keyword = str(source.get("keyword", "")).strip().lower()
+    if not keyword:
+        raise BadRequest("Parameter 'keyword' wajib diisi.")
+
+    algorithm = str(source.get("algorithm", "iteratif")).strip().lower()
+    if algorithm not in ALGORITHMS:
+        raise BadRequest(
+            f"Parameter 'algorithm' tidak valid. Pilihan: {sorted(ALGORITHMS)}."
+        )
+
+    try:
+        size = int(source.get("size", min(50, len(df))))
+        repetitions = int(source.get("repetitions", DEFAULT_REPETITIONS))
+    except (TypeError, ValueError):
+        raise BadRequest("Parameter 'size' dan 'repetitions' harus berupa bilangan bulat.")
+
+    if not 1 <= size <= len(df):
+        raise BadRequest(f"Parameter 'size' harus antara 1 dan {len(df)}.")
+    if not 1 <= repetitions <= 20:
+        raise BadRequest("Parameter 'repetitions' harus antara 1 dan 20.")
+
+    return keyword, algorithm, size, repetitions
+
+
+@app.errorhandler(BadRequest)
+def handle_bad_request(err):
+    return jsonify({"error": err.message}), err.status
+
+
+@app.errorhandler(404)
+def handle_not_found(_):
+    return jsonify({"error": "Endpoint tidak ditemukan."}), 404
+
+
+@app.errorhandler(405)
+def handle_method_not_allowed(_):
+    return jsonify({"error": "Method tidak diizinkan untuk endpoint ini."}), 405
+
+
+# =====================================
+# ENDPOINT
+# =====================================
+
+@app.get("/api/health")
+def health():
+    return jsonify({
+        "status": "ok",
+        "dataset": os.path.basename(DATASET_PATH),
+        "total_data": len(df),
+    })
+
+
+@app.route("/api/search", methods=["GET", "POST"])
+def search():
     """
-    <div style="text-align:center; color:#718477; padding:10px;">
-        <b>Kayla Sabrina - Mirza Zulfadhli - Mutiara Putri<b>
-        <br>
-        ---- Naive String Matching Algorithm ---- 
-    </div>
-    """,
-    unsafe_allow_html=True
-)
+    Pencarian destinasi.
+    GET  : /api/search?keyword=pantai&algorithm=iteratif&size=100
+    POST : JSON {"keyword": "pantai", "algorithm": "keduanya", "size": 100}
+
+    Untuk algorithm=keduanya, kedua algoritma dijalankan pada data yang sama.
+    """
+    source = request.get_json(silent=True) or {} if request.method == "POST" else request.args
+    keyword, algorithm, size, _ = parse_params(source)
+
+    data_input = df.head(size)
+    names = ["iteratif", "rekursif"] if algorithm == "keduanya" else [algorithm]
+    runs = {name: run_search(data_input, keyword, name) for name in names}
+
+    # Hasil utama: algoritma yang dipilih (iteratif bila 'keduanya')
+    main = runs[names[0]]
+
+    response = {
+        "keyword": keyword,
+        "algorithm": algorithm,
+        "input_size": len(data_input),
+        "jumlah_ditemukan": main["jumlah_ditemukan"],
+        "perbandingan_karakter": main["perbandingan_karakter"],
+        "waktu_eksekusi_ms": main["waktu_eksekusi_ms"],
+        "hasil": main["hasil"],
+    }
+
+    if algorithm == "keduanya":
+        response["perbandingan_algoritma"] = {
+            name: {
+                "perbandingan_karakter": r["perbandingan_karakter"],
+                "waktu_eksekusi_ms": r["waktu_eksekusi_ms"],
+                "jumlah_ditemukan": r["jumlah_ditemukan"],
+            }
+            for name, r in runs.items()
+        }
+
+    return jsonify(response)
+
+
+@app.route("/api/benchmark", methods=["GET", "POST"])
+def benchmark():
+    """
+    Benchmark running time (rata-rata dari N kali percobaan) untuk beberapa input size.
+    GET  : /api/benchmark?keyword=pantai&algorithm=keduanya&size=200&repetitions=3
+    """
+    source = request.get_json(silent=True) or {} if request.method == "POST" else request.args
+    keyword, algorithm, size, repetitions = parse_params(source)
+
+    names = ["iteratif", "rekursif"] if algorithm == "keduanya" else [algorithm]
+    rows = run_benchmark(keyword, names, size, repetitions)
+
+    return jsonify({
+        "keyword": keyword,
+        "algorithm": algorithm,
+        "repetitions": repetitions,
+        "satuan": "ms",
+        "hasil": rows,
+    })
+
+
+# =====================================
+# MAIN
+# =====================================
+
+if __name__ == "__main__":
+    app.run(host=HOST, port=PORT, debug=False)
