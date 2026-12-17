@@ -11,7 +11,8 @@ import os
 import time
 
 import pandas as pd
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
+from flask_cors import CORS
 
 # =====================================
 # KONFIGURASI
@@ -26,6 +27,7 @@ BENCHMARK_SIZES = [25, 50, 100, 200, 300, 437]
 ALGORITHMS = {"iteratif", "rekursif", "keduanya"}
 
 app = Flask(__name__)
+CORS(app)
 app.json.ensure_ascii = False        # tampilkan karakter Unicode apa adanya
 app.json.sort_keys = False           # pertahankan urutan field
 
@@ -236,6 +238,10 @@ def parse_params(source):
     return keyword, algorithm, size, repetitions
 
 
+@app.get("/")
+def index():
+    return send_from_directory("frontend", "index.html")
+
 @app.errorhandler(BadRequest)
 def handle_bad_request(err):
     return jsonify({"error": err.message}), err.status
@@ -254,7 +260,6 @@ def handle_method_not_allowed(_):
 # =====================================
 # ENDPOINT
 # =====================================
-
 @app.get("/api/health")
 def health():
     return jsonify({

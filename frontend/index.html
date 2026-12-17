@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NusaMatch – Indonesia Tourism Analyzer</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0c0c0c;
+        --panel: #111;
+        --line: #1e1e1e;
+        --line2: #2a2a2a;
+        --dim: #4a4a4a;
+        --mute: #737373;
+        --text: #f0eee9;
+        --it: #d90429;
+        --re: #4361ee;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: Outfit, sans-serif;
+      }
+      h1,
+      h2,
+      h3,
+      .jk {
+        font-family: "Plus Jakarta Sans", sans-serif;
+      }
+      .mono {
+        font-family: "JetBrains Mono", monospace;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+      }
+      .lbl {
+        display: block;
+        font:
+          500 0.72rem "JetBrains Mono",
+          monospace;
+        letter-spacing: 0.08em;
+        color: var(--mute);
+        margin-bottom: 0.5rem;
+      }
+      .inp {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid var(--line2);
+        padding: 0.75rem 1rem;
+        font-size: 0.9rem;
+        color: var(--text);
+      }
+      .inp:focus,
+      button:focus-visible {
+        outline: 1px solid var(--it);
+      }
+      .chip {
+        font:
+          0.72rem "JetBrains Mono",
+          monospace;
+        padding: 0.35rem 0.75rem;
+        border: 1px solid var(--line2);
+        color: var(--mute);
+      }
+      .chip.on {
+        background: var(--it);
+        border-color: var(--it);
+        color: #fff;
+      }
+      .btn {
+        width: 100%;
+        padding: 0.75rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: #fff;
+        background: var(--it);
+      }
+      .btn:disabled {
+        opacity: 0.4;
+      }
+      .nav {
+        font-size: 0.8rem;
+        color: var(--mute);
+        padding: 1.1rem 0.75rem;
+        border-bottom: 2px solid transparent;
+      }
+      .nav.on {
+        color: var(--text);
+        border-color: var(--text);
+      }
+      th {
+        font:
+          500 0.7rem "JetBrains Mono",
+          monospace;
+        color: var(--dim);
+        text-align: left;
+        padding: 0 1.5rem 0.75rem 0;
+      }
+      td {
+        padding: 0.75rem 1.5rem 0.75rem 0;
+        border-top: 1px solid #1a1a1a;
+        font-size: 0.85rem;
+      }
+      .page {
+        display: none;
+      }
+      .page.on {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="border-b" style="border-color: var(--line)">
+      <div class="max-w-5xl mx-auto px-6 flex items-center justify-between">
+        <div class="flex items-center gap-3 py-3">
+          <div
+            class="w-5 h-5 grid place-items-center text-[10px] font-black text-white"
+            style="background: var(--it); border-radius: 3px"
+          >
+            N
+          </div>
+          <span class="jk font-extrabold text-sm tracking-widest"
+            >NUSAMATCH</span
+          >
+        </div>
+        <nav class="flex">
+          <button class="nav on" data-go="dashboard">Dashboard</button>
+          <button class="nav" data-go="search">Search</button>
+          <button class="nav" data-go="analysis">Analysis</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-6 py-10">
+      <div id="mode" class="mono text-[11px] mb-6" style="color: var(--dim)">
+        Memeriksa backend…
+      </div>
+      <p
+        id="err"
+        class="hidden mb-6 text-sm px-4 py-3"
+        style="
+          color: #ff6b6b;
+          background: rgba(217, 4, 41, 0.08);
+          border: 1px solid rgba(217, 4, 41, 0.25);
+        "
+        role="alert"
+      ></p>
+
+      <!-- DASHBOARD -->
+      <section class="page on" id="p-dashboard">
+        <h1 class="jk text-4xl md:text-6xl font-extrabold leading-none mb-4">
+          Naive String<br /><span style="color: var(--it)">Matching</span>
+          Analyzer
+        </h1>
+        <p class="max-w-xl mb-6" style="color: var(--mute); line-height: 1.7">
+          Cari kemunculan kata kunci pada deskripsi destinasi wisata Indonesia,
+          lalu bandingkan performa implementasi
+          <b style="color: var(--it); font-weight: 500">iteratif</b> dan
+          <b style="color: var(--re); font-weight: 500">rekursif</b>.
+        </p>
+        <div class="flex gap-3 mb-12">
+          <button
+            class="px-6 py-3 text-sm font-semibold text-white"
+            style="background: var(--it)"
+            data-go="search"
+          >
+            Mulai pencarian
+          </button>
+          <button
+            class="px-6 py-3 text-sm font-semibold border"
+            style="border-color: var(--line2); color: #a3a3a3"
+            data-go="analysis"
+          >
+            Lihat benchmark
+          </button>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="panel p-6" style="border-left: 2px solid var(--it)">
+            <h3 class="font-bold mb-1" style="color: var(--it)">Iteratif</h3>
+            <p class="text-xs mb-3" style="color: var(--mute)">
+              Loop posisi 0 sampai n−m, cek karakter satu per satu.
+            </p>
+            <div class="mono text-xs" style="color: #a3a3a3">
+              Waktu O(n × m) · Memori O(1)
+            </div>
+          </div>
+          <div class="panel p-6" style="border-left: 2px solid var(--re)">
+            <h3 class="font-bold mb-1" style="color: var(--re)">Rekursif</h3>
+            <p class="text-xs mb-3" style="color: var(--mute)">
+              Divide and conquer atas rentang posisi, pencocokan karakter
+              rekursif.
+            </p>
+            <div class="mono text-xs" style="color: #a3a3a3">
+              Waktu O(n × m) · Memori O(m + log n)
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEARCH -->
+      <section class="page" id="p-search">
+        <h2 class="jk text-2xl font-extrabold mb-6">Cari kata kunci</h2>
+        <div class="panel p-6 mb-8">
+          <label class="lbl" for="kwS">KEYWORD</label>
+          <input
+            id="kwS"
+            class="inp mb-5"
+            value="pantai"
+            placeholder="pantai, gunung, budaya, sejarah…"
+          />
+          <div class="grid md:grid-cols-2 gap-5 mb-5">
+            <div>
+              <span class="lbl">ALGORITHM</span>
+              <div class="flex flex-wrap gap-2" id="algoS"></div>
+            </div>
+            <div>
+              <span class="lbl">INPUT SIZE</span>
+              <div class="flex flex-wrap gap-2 mb-2" id="sizesS"></div>
+              <input
+                id="sizeS"
+                type="number"
+                min="1"
+                value="50"
+                class="inp mono"
+                style="padding: 0.5rem 0.75rem"
+              />
+            </div>
+          </div>
+          <button id="goS" class="btn">SEARCH</button>
+        </div>
+        <div id="outS" class="hidden">
+          <div
+            id="cardsS"
+            class="grid grid-cols-2 md:grid-cols-4 gap-px mb-6"
+            style="background: var(--line2)"
+          ></div>
+          <div class="panel p-6 overflow-x-auto">
+            <table class="w-full">
+              <thead>
+                <tr>
+                  <th>Destinasi</th>
+                  <th>Kota</th>
+                  <th>Kategori</th>
+                  <th>Kemunculan</th>
+                </tr>
+              </thead>
+              <tbody id="rowsS"></tbody>
+            </table>
+            <p
+              id="emptyS"
+              class="hidden text-center py-10 text-sm"
+              style="color: var(--dim)"
+            ></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ANALYSIS -->
+      <section class="page" id="p-analysis">
+        <div
+          class="mono text-[11px] tracking-widest mb-2"
+          style="color: var(--dim)"
+        >
+          ALGORITHM ANALYSIS
+        </div>
+        <h2 class="jk text-2xl font-extrabold mb-6">
+          Benchmark &amp; Analisis
+        </h2>
+        <div class="panel p-6 mb-8">
+          <div class="grid md:grid-cols-2 gap-5 mb-5">
+            <div>
+              <label class="lbl" for="kwA">KEYWORD</label>
+              <input id="kwA" class="inp" value="pantai" />
+            </div>
+            <div>
+              <span class="lbl">ALGORITHMS</span>
+              <div class="flex gap-4 text-sm" style="color: #a3a3a3">
+                <span class="flex items-center gap-2"
+                  ><i
+                    class="w-3 h-3 inline-block"
+                    style="background: var(--it)"
+                  ></i
+                  >Iterative</span
+                >
+                <span class="flex items-center gap-2"
+                  ><i
+                    class="w-3 h-3 inline-block"
+                    style="background: var(--re)"
+                  ></i
+                  >Recursive</span
+                >
+              </div>
+            </div>
+            <div>
+              <span class="lbl">INPUT SIZE MAKSIMUM</span>
+              <div class="flex flex-wrap gap-2 mb-2" id="sizesA"></div>
+              <input
+                id="sizeA"
+                type="number"
+                min="1"
+                value="100"
+                class="inp mono"
+                style="padding: 0.5rem 0.75rem"
+              />
+              <div
+                id="stepsA"
+                class="mono text-[11px] mt-2"
+                style="color: var(--dim)"
+              ></div>
+            </div>
+            <div>
+              <label class="lbl" for="rep">PENGULANGAN (RATA-RATA)</label>
+              <input
+                id="rep"
+                type="number"
+                min="1"
+                max="20"
+                value="5"
+                class="inp mono"
+              />
+            </div>
+          </div>
+          <button id="goA" class="btn">RUN BENCHMARK</button>
+          <div id="prog" class="hidden mt-4">
+            <div class="h-px" style="background: var(--line)">
+              <div
+                id="bar"
+                class="h-px"
+                style="background: var(--it); width: 0; transition: width 0.3s"
+              ></div>
+            </div>
+            <div
+              id="progT"
+              class="mono text-[11px] mt-2"
+              style="color: var(--mute)"
+            ></div>
+          </div>
+        </div>
+
+        <div id="outA" class="hidden">
+          <div class="panel p-6 mb-4">
+            <div
+              id="chartT"
+              class="mono text-[11px] tracking-widest mb-6"
+              style="color: var(--dim)"
+            ></div>
+            <div style="height: 300px"><canvas id="chart"></canvas></div>
+          </div>
+          <div class="panel p-6 mb-4 overflow-x-auto">
+            <div
+              class="mono text-[11px] tracking-widest mb-4"
+              style="color: var(--dim)"
+            >
+              RUNNING TIME TABLE
+            </div>
+            <table class="w-full">
+              <thead>
+                <tr>
+                  <th>Input Size</th>
+                  <th>Iterative (ms)</th>
+                  <th>Recursive (ms)</th>
+                  <th>Ratio</th>
+                </tr>
+              </thead>
+              <tbody id="rowsA"></tbody>
+            </table>
+          </div>
+          <div class="grid md:grid-cols-3 gap-4">
+            <div class="panel p-5">
+              <div
+                class="mono text-[11px] font-medium mb-3"
+                style="color: #a3a3a3"
+              >
+                ALGORITHM COMPLEXITY
+              </div>
+              <div class="mono text-xs leading-7" style="color: var(--mute)">
+                Worst case
+                <b class="float-right" style="color: #a3a3a3">O(n × m)</b
+                ><br />n = panjang teks<br />m = panjang pattern
+              </div>
+            </div>
+            <div class="panel p-5" style="border-color: rgba(217, 4, 41, 0.15)">
+              <div
+                class="mono text-[11px] font-medium mb-3"
+                style="color: var(--it)"
+              >
+                ITERATIVE
+              </div>
+              <div class="mono text-xs leading-7" style="color: var(--mute)">
+                Time <b class="float-right" style="color: #a3a3a3">O(n × m)</b
+                ><br />Space
+                <b class="float-right" style="color: #a3a3a3">O(1)</b
+                ><br />Final
+                <b id="finI" class="float-right" style="color: #a3a3a3"></b>
+              </div>
+            </div>
+            <div
+              class="panel p-5"
+              style="border-color: rgba(67, 97, 238, 0.15)"
+            >
+              <div
+                class="mono text-[11px] font-medium mb-3"
+                style="color: var(--re)"
+              >
+                RECURSIVE
+              </div>
+              <div class="mono text-xs leading-7" style="color: var(--mute)">
+                Time <b class="float-right" style="color: #a3a3a3">O(n × m)</b
+                ><br />Space
+                <b class="float-right" style="color: #a3a3a3">O(m + log n)</b
+                ><br />Final
+                <b id="finR" class="float-right" style="color: #a3a3a3"></b>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id),
+        COL = { iteratif: "#D90429", rekursif: "#4361EE" };
+      const esc = (s) =>
+        String(s).replace(
+          /[&<>"]/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+        );
+      const fmt = (v) => (v == null ? "—" : v.toFixed(4));
+
+      /* ---------- Navigasi ---------- */
+      function go(p) {
+        document
+          .querySelectorAll(".page")
+          .forEach((e) => e.classList.toggle("on", e.id === "p-" + p));
+        document
+          .querySelectorAll(".nav")
+          .forEach((e) => e.classList.toggle("on", e.dataset.go === p));
+        $("err").classList.add("hidden");
+      }
+      document
+        .querySelectorAll("[data-go]")
+        .forEach((b) => (b.onclick = () => go(b.dataset.go)));
+
+      /* ---------- Algoritma (sama dengan app.py) ---------- */
+      function iter(t, p) {
+        const n = t.length,
+          m = p.length,
+          pos = [];
+        let cmp = 0;
+        if (!m || m > n) return { pos, cmp };
+        for (let i = 0; i <= n - m; i++) {
+          let j = 0;
+          while (j < m) {
+            cmp++;
+            if (t[i + j] !== p[j]) break;
+            j++;
+          }
+          if (j === m) pos.push(i);
+        }
+        return { pos, cmp };
+      }
+      function rec(t, p) {
+        const n = t.length,
+          m = p.length,
+          pos = [];
+        let cmp = 0;
+        if (!m || m > n) return { pos, cmp };
+        const chars = (i, j) => {
+          if (j === m) return true;
+          cmp++;
+          return t[i + j] === p[j] && chars(i, j + 1);
+        };
+        const idx = (s, e) => {
+          if (s > e) return;
+          if (s === e) {
+            if (chars(s, 0)) pos.push(s);
+            return;
+          }
+          const mid = (s + e) >> 1;
+          idx(s, mid);
+          idx(mid + 1, e);
+        };
+        idx(0, n - m);
+        pos.sort((a, b) => a - b);
+        return { pos, cmp };
+      }
+      const MATCH = { iteratif: iter, rekursif: rec };
+
+      /* ---------- Data & mode (backend Flask / lokal) ---------- */
+      let mode = "lokal",
+        maxSize = 10000,
+        local = null;
+      function genLocal() {
+        // dataset sintetis deterministik, dipakai kalau backend mati
+        const W =
+          "pantai gunung budaya sejarah danau candi taman kota pasir ombak hutan air terjun kuliner pasar museum keraton desa sawah pulau karang laut udara sejuk indah ramai tenang wisata alam tradisional kuno modern warga turis pagi senja matahari terbit perahu jalan setapak bukit lembah kawah".split(
+            " ",
+          );
+        const C = [
+            "Jakarta",
+            "Yogyakarta",
+            "Bandung",
+            "Bali",
+            "Surabaya",
+            "Semarang",
+            "Malang",
+            "Medan",
+          ],
+          K = [
+            "Bahari",
+            "Budaya",
+            "Taman Hiburan",
+            "Cagar Alam",
+            "Tempat Ibadah",
+          ];
+        let s = 12345;
+        const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+        return Array.from({ length: 10000 }, (_, i) => ({
+          nama: "Destinasi " + (i + 1),
+          kota: C[i % C.length],
+          kategori: K[i % K.length],
+          desc: Array.from({ length: 60 }, () => W[(r() * W.length) | 0]).join(
+            " ",
+          ),
+        }));
+      }
+      const sizesFor = () =>
+        mode === "backend"
+          ? [10, 25, 50, 100, 200, 300, maxSize]
+          : [10, 100, 500, 1000, 5000, 10000];
+      function buildPresets() {
+        const s = sizesFor();
+        ["sizesS", "sizesA"].forEach((id) => {
+          $(id).innerHTML = "";
+          s.forEach((n) => {
+            const b = document.createElement("button");
+            b.className = "chip";
+            b.textContent = n;
+            b.onclick = () => {
+              $(id === "sizesS" ? "sizeS" : "sizeA").value = n;
+              sync();
+            };
+            $(id).appendChild(b);
+          });
+        });
+        $("sizeS").max = $("sizeA").max = maxSize;
+        sync();
+      }
+      function benchSizes(max) {
+        const base =
+          mode === "backend"
+            ? [25, 50, 100, 200, 300, 437]
+            : [10, 25, 50, 75, 100, 250, 500, 1000, 2500, 5000, 10000];
+        return [...new Set([...base.filter((x) => x <= max), max])].sort(
+          (a, b) => a - b,
+        );
+      }
+      function clampSize(el) {
+        const v = Math.max(1, Math.min(maxSize, parseInt(el.value) || 1));
+        el.value = v;
+        return v;
+      }
+      function sync() {
+        const a = clampSize($("sizeA")),
+          s = clampSize($("sizeS"));
+        document
+          .querySelectorAll("#sizesA .chip")
+          .forEach((c) => c.classList.toggle("on", +c.textContent === a));
+        document
+          .querySelectorAll("#sizesS .chip")
+          .forEach((c) => c.classList.toggle("on", +c.textContent === s));
+        $("stepsA").textContent =
+          "Diuji pada: " + benchSizes(a).join(", ") + " destinasi";
+      }
+      $("sizeS").oninput = $("sizeA").oninput = sync;
+
+      async function probe() {
+        $("mode").textContent = "Memeriksa backend…";
+        try {
+          const base =
+            location.protocol === "file:"
+              ? "http://127.0.0.1:8084"
+              : location.origin;
+          const r = await fetch(base + "/api/health", {
+            signal: AbortSignal.timeout(1500),
+          });
+          const j = await r.json();
+          if (j.status !== "ok") throw 0;
+          mode = "backend";
+          maxSize = j.total_data;
+          window.BASE = base;
+          $("mode").innerHTML =
+            `● Terhubung ke backend Flask · dataset ${j.total_data} destinasi`;
+          $("mode").style.color = "#4CAF50";
+        } catch (e) {
+          mode = "lokal";
+          maxSize = 10000;
+          local = local || genLocal();
+          $("mode").innerHTML =
+            '● Backend tidak terdeteksi · memakai mesin lokal di browser (data sintetis, hingga 10.000). <u style="cursor:pointer" id="retry">Coba sambungkan lagi</u>';
+          $("mode").style.color = "#FF6B00";
+          $("retry").onclick = probe;
+        }
+        buildPresets();
+      }
+
+      /* ---------- Search & benchmark: backend atau lokal ---------- */
+      function localSearch(kw, algo, size) {
+        const run = (name) => {
+          const t0 = performance.now(),
+            hasil = [];
+          let cmp = 0;
+          for (let i = 0; i < size; i++) {
+            const d = local[i],
+              { pos, cmp: c } = MATCH[name](d.desc, kw);
+            cmp += c;
+            if (pos.length)
+              hasil.push({
+                nama_destinasi: d.nama,
+                kota: d.kota,
+                kategori: d.kategori,
+                jumlah_kemunculan: pos.length,
+              });
+          }
+          return {
+            jumlah_ditemukan: hasil.length,
+            perbandingan_karakter: cmp,
+            waktu_eksekusi_ms: performance.now() - t0,
+            hasil,
+          };
+        };
+        const names = algo === "keduanya" ? ["iteratif", "rekursif"] : [algo],
+          runs = {};
+        names.forEach((n) => (runs[n] = run(n)));
+        const out = {
+          keyword: kw,
+          algorithm: algo,
+          input_size: size,
+          ...runs[names[0]],
+        };
+        if (algo === "keduanya") out.perbandingan_algoritma = runs;
+        return out;
+      }
+      async function doSearch(kw, algo, size) {
+        if (mode === "backend") {
+          const r = await fetch(
+            `${BASE}/api/search?` +
+              new URLSearchParams({ keyword: kw, algorithm: algo, size }),
+          );
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error);
+          return j;
+        }
+        return localSearch(kw.toLowerCase(), algo, size);
+      }
+      async function timeOnce(kw, name, size) {
+        const t0 = performance.now();
+        for (let i = 0; i < size; i++) MATCH[name](local[i].desc, kw);
+        return performance.now() - t0;
+      }
+      async function benchStep(kw, size, reps) {
+        if (mode === "backend") {
+          const r = await fetch(
+            `${BASE}/api/benchmark?` +
+              new URLSearchParams({
+                keyword: kw,
+                algorithm: "keduanya",
+                size,
+                repetitions: reps,
+              }),
+          );
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error);
+          return j.hasil[j.hasil.length - 1];
+        }
+        const row = { input_size: size };
+        for (const n of ["iteratif", "rekursif"]) {
+          let sum = 0;
+          for (let i = 0; i < reps; i++)
+            sum += await timeOnce(kw.toLowerCase(), n, size);
+          row[n + "_ms"] = sum / reps;
+        }
+        return row;
+      }
+      const fail = (m) => {
+        $("err").textContent = m;
+        $("err").classList.remove("hidden");
+      };
+
+      /* ---------- Page: Search ---------- */
+      ["iteratif", "rekursif", "keduanya"].forEach((a, i) => {
+        const b = document.createElement("button");
+        b.className = "chip" + (i ? "" : " on");
+        b.dataset.a = a;
+        b.textContent = {
+          iteratif: "Iterative",
+          rekursif: "Recursive",
+          keduanya: "Compare Both",
+        }[a];
+        b.onclick = () => {
+          document
+            .querySelectorAll("#algoS .chip")
+            .forEach((c) => c.classList.toggle("on", c === b));
+        };
+        $("algoS").appendChild(b);
+      });
+      $("kwS").onkeydown = (e) => e.key === "Enter" && $("goS").click();
+      $("goS").onclick = async () => {
+        const kw = $("kwS").value.trim();
+        if (!kw) return fail("Isi keyword dulu.");
+        $("err").classList.add("hidden");
+        $("goS").disabled = true;
+        try {
+          const algo = document.querySelector("#algoS .on").dataset.a,
+            j = await doSearch(kw, algo, clampSize($("sizeS")));
+          const total = j.hasil.reduce((a, r) => a + r.jumlah_kemunculan, 0);
+          const cell = (l, v, c) =>
+            `<div class="px-4 py-3" style="background:var(--bg)"><div class="mono text-[11px]" style="color:var(--dim)">${l}</div><div class="jk text-sm font-bold" style="color:${c || "var(--text)"}">${v}</div></div>`;
+          let h =
+            cell("Keyword", '"' + esc(j.keyword) + '"') +
+            cell("Input Size", j.input_size + " dest") +
+            cell("Found", j.jumlah_ditemukan + " dest") +
+            cell("Occurrences", total);
+          const cmp = j.perbandingan_algoritma || { [j.algorithm]: j };
+          for (const [n, r] of Object.entries(cmp))
+            h += cell(
+              n === "iteratif" ? "Iterative" : "Recursive",
+              `${r.waktu_eksekusi_ms.toFixed(4)} ms · ${r.perbandingan_karakter.toLocaleString("id-ID")} cmp`,
+              COL[n],
+            );
+          $("cardsS").innerHTML = h;
+          const rows = [...j.hasil]
+            .sort((a, b) => b.jumlah_kemunculan - a.jumlah_kemunculan)
+            .slice(0, 200);
+          $("rowsS").innerHTML = rows
+            .map(
+              (r) =>
+                `<tr><td style="color:var(--text);font-weight:500">${esc(r.nama_destinasi)}</td><td style="color:var(--mute)">${esc(r.kota)}</td><td style="color:var(--mute)">${esc(r.kategori)}</td><td class="mono" style="color:#A3A3A3">${r.jumlah_kemunculan}×</td></tr>`,
+            )
+            .join("");
+          $("emptyS").classList.toggle("hidden", rows.length > 0);
+          $("emptyS").textContent =
+            `Keyword "${j.keyword}" tidak ditemukan pada ${j.input_size} destinasi.`;
+          $("outS").classList.remove("hidden");
+        } catch (e) {
+          fail(e.message || "Pencarian gagal.");
+        }
+        $("goS").disabled = false;
+      };
+
+      /* ---------- Page: Analysis ---------- */
+      let chart;
+      $("goA").onclick = async () => {
+        const kw = $("kwA").value.trim();
+        if (!kw) return fail("Isi keyword dulu.");
+        const reps = Math.max(1, Math.min(20, parseInt($("rep").value) || 1)),
+          sizes = benchSizes(clampSize($("sizeA")));
+        $("err").classList.add("hidden");
+        $("goA").disabled = true;
+        $("goA").textContent = "RUNNING BENCHMARK…";
+        $("prog").classList.remove("hidden");
+        $("bar").style.width = "0";
+        const rows = [];
+        try {
+          for (let i = 0; i < sizes.length; i++) {
+            $("progT").textContent =
+              `Benchmarking ${sizes[i]} destinasi… ${Math.round((i / sizes.length) * 100)}%`;
+            await new Promise((r) => setTimeout(r, 30)); // beri waktu browser menggambar progress
+            rows.push(await benchStep(kw, sizes[i], reps));
+            $("bar").style.width = ((i + 1) / sizes.length) * 100 + "%";
+          }
+          render(rows, kw, reps);
+        } catch (e) {
+          fail(e.message || "Benchmark gagal.");
+        }
+        $("goA").disabled = false;
+        $("goA").textContent = "RUN BENCHMARK";
+        setTimeout(() => $("prog").classList.add("hidden"), 600);
+      };
+      function render(rows, kw, reps) {
+        $("outA").classList.remove("hidden");
+        $("chartT").textContent =
+          `RUNNING TIME COMPARISON — KEYWORD: "${kw.toUpperCase()}" (RATA-RATA ${reps}×)`;
+        $("rowsA").innerHTML = rows
+          .map((r) => {
+            const x =
+              r.iteratif_ms > 0
+                ? (r.rekursif_ms / r.iteratif_ms).toFixed(2) + "×"
+                : "—";
+            return `<tr><td class="mono" style="color:#A3A3A3">${r.input_size}</td><td class="mono" style="color:var(--it);font-weight:600">${fmt(r.iteratif_ms)}</td><td class="mono" style="color:var(--re);font-weight:600">${fmt(r.rekursif_ms)}</td><td class="mono" style="color:${r.rekursif_ms > r.iteratif_ms ? "#FF6B00" : "#4CAF50"}">${x}</td></tr>`;
+          })
+          .join("");
+        const last = rows[rows.length - 1];
+        $("finI").textContent = fmt(last.iteratif_ms) + " ms";
+        $("finR").textContent = fmt(last.rekursif_ms) + " ms";
+        if (chart) chart.destroy();
+        const f = { family: "JetBrains Mono", size: 11 },
+          tick = { color: "#737373", font: f },
+          grid = { color: "#1E1E1E" };
+        const ds = (n, label, dash) => ({
+          label,
+          data: rows.map((r) => r[n + "_ms"]),
+          borderColor: COL[n],
+          backgroundColor: COL[n],
+          borderWidth: 2,
+          tension: 0.3,
+          pointRadius: 4,
+          borderDash: dash,
+        });
+        chart = new Chart($("chart"), {
+          type: "line",
+          data: {
+            labels: rows.map((r) => r.input_size),
+            datasets: [
+              ds("iteratif", "Iterative", []),
+              ds("rekursif", "Recursive", [4, 3]),
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: "#A3A3A3", font: f } } },
+            scales: {
+              x: {
+                ticks: tick,
+                grid,
+                title: {
+                  display: true,
+                  text: "Input Size",
+                  color: "#4A4A4A",
+                  font: f,
+                },
+              },
+              y: {
+                beginAtZero: true,
+                ticks: tick,
+                grid,
+                title: { display: true, text: "ms", color: "#4A4A4A", font: f },
+              },
+            },
+          },
+        });
+      }
+
+      probe();
+    </script>
+  </body>
+</html>
