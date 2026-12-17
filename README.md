@@ -1,137 +1,242 @@
 # NusaFind
 
-**NusaFind** adalah aplikasi berbasis web untuk mencari destinasi wisata di Indonesia berdasarkan kata kunci dalam deskripsi destinasi menggunakan algoritma **Naive String Matching**.
+Aplikasi web untuk mencari destinasi wisata Indonesia berdasarkan kata kunci pada deskripsinya, menggunakan algoritma **Naive String Matching** versi **iteratif** dan **rekursif**, lengkap dengan benchmark *running time* untuk membandingkan keduanya.
 
-Aplikasi ini dikembangkan sebagai bagian dari proyek mata kuliah Analisis dan Kompleksitas Algoritma. Selain menampilkan hasil pencarian, NusaFind juga menyajikan statistik proses pencocokan untuk mengamati kinerja algoritma.
+Proyek ini dibuat untuk tugas besar mata kuliah **Analisis Kompleksitas Algoritma** (Semester Ganjil 2026/2027), Program Studi S-1 Informatika, Telkom University.
 
-## Gambaran Umum
+## Daftar Isi
 
-Informasi destinasi wisata dalam sebuah dataset dapat dicari berdasarkan berbagai karakteristik, seperti aktivitas, suasana, atau daya tarik wisata.
-
-NusaFind memungkinkan pengguna menemukan destinasi berdasarkan kata atau frasa tertentu yang terdapat dalam deskripsinya. Setiap deskripsi diperiksa menggunakan algoritma Naive String Matching untuk menentukan apakah kata kunci ditemukan.
-
-Hasil pencarian dilengkapi dengan informasi destinasi dan metrik pengukuran algoritma.
+- [Fitur](#fitur)
+- [Algoritma](#algoritma)
+- [Dataset](#dataset)
+- [Teknologi](#teknologi)
+- [Struktur Proyek](#struktur-proyek)
+- [Instalasi](#instalasi)
+- [Menjalankan Aplikasi](#menjalankan-aplikasi)
+- [Cara Penggunaan](#cara-penggunaan)
+- [Dokumentasi API](#dokumentasi-api)
+- [Konfigurasi](#konfigurasi)
+- [Anggota Kelompok](#anggota-kelompok)
 
 ## Fitur
 
-- **Pencarian Kata Kunci** - Mencari destinasi wisata berdasarkan kata atau frasa dalam deskripsi.
-- **Informasi Destinasi** - Menampilkan nama destinasi dan kota asal.
-- **Jumlah Kemunculan** - Menghitung banyaknya kemunculan kata kunci dalam deskripsi.
-- **Perbandingan Karakter** - Menampilkan jumlah perbandingan karakter selama proses pencarian.
-- **Waktu Eksekusi** - Mengukur waktu yang dibutuhkan algoritma untuk menyelesaikan pencarian.
+- **Pencarian kata kunci**: mencari destinasi yang deskripsinya memuat kata atau frasa tertentu (tidak membedakan huruf besar dan kecil).
+- **Pilihan algoritma**: iteratif, rekursif, atau keduanya sekaligus.
+- **Input size dapat diatur**: jumlah destinasi yang diproses ditentukan pengguna.
+- **Statistik pencarian**: jumlah destinasi ditemukan, jumlah kemunculan, jumlah perbandingan karakter, dan waktu eksekusi.
+- **Benchmark *running time***: tabel dan grafik perbandingan waktu iteratif vs rekursif pada berbagai ukuran masukan.
+- **Mode lokal**: jika backend tidak aktif, halaman tetap dapat dipakai dengan data sintetis hingga 10.000 destinasi.
 
 ## Algoritma
 
-NusaFind menggunakan **Naive String Matching**, yaitu algoritma pencocokan pola yang membandingkan karakter kata kunci dengan karakter teks secara berurutan.
+Naive String Matching mencoba setiap posisi penjajaran pola pada teks. Pada tiap posisi, karakter pola dibandingkan dengan teks dari kiri ke kanan, dan pencocokan dihentikan pada ketidakcocokan pertama.
 
-Dalam proses pencarian, algoritma melakukan langkah-langkah berikut:
+Pada NusaFind, teks adalah kolom `Description` pada dataset dan pola adalah kata kunci pengguna. Keduanya diubah ke huruf kecil sebelum dicocokkan.
 
-1. Menggunakan deskripsi destinasi sebagai teks dan kata kunci pengguna sebagai pola pencarian.
-2. Menempatkan pola pada posisi awal teks.
-3. Membandingkan karakter pola dengan karakter teks dari kiri ke kanan.
-4. Menggeser pola satu posisi ke kanan apabila ditemukan ketidakcocokan.
-5. Menghitung setiap kemunculan pola hingga seluruh teks selesai diperiksa.
-
-### Analisis Kompleksitas
-
-Misalkan:
-
-- \(n\) = panjang deskripsi destinasi.
-- \(m\) = panjang kata kunci.
-
-| Kasus | Kompleksitas Waktu |
+| Versi | Cara kerja |
 |---|---|
-| Terbaik | \(O(n-m+1)\) |
-| Rata-rata | \(O(nm)\) |
-| Terburuk | \(O(nm)\) |
+| Iteratif | Dua perulangan bersarang: perulangan luar menelusuri posisi 0 sampai n − m, perulangan dalam membandingkan karakter pola. |
+| Rekursif | `search_index` membagi rentang posisi menjadi dua (*divide and conquer*), lalu `match_chars` membandingkan karakter secara rekursif pada satu posisi. |
 
-Kasus terburuk terjadi ketika algoritma melakukan hampir \(m\) perbandingan karakter pada setiap kemungkinan posisi pencocokan.
+Misalkan `n` adalah panjang deskripsi dan `m` panjang kata kunci.
 
-Selain analisis teoritis, NusaFind mencatat jumlah perbandingan karakter dan waktu eksekusi untuk mengamati kinerja algoritma dalam proses pencarian.
+| Aspek | Iteratif | Rekursif |
+|---|---|---|
+| Waktu, kasus terbaik | Θ(n) | Θ(n) |
+| Waktu, kasus terburuk | Θ(n·m) | Θ(n·m) |
+| Waktu, teks bahasa alami | Mendekati linear terhadap n | Mendekati linear terhadap n |
+| Ruang tambahan | O(1) | O(m + log n) |
+
+Untuk seluruh dataset berisi N destinasi, waktu total adalah O(N · n̄ · m) dengan n̄ panjang deskripsi rata-rata. Kedua versi memiliki kelas kompleksitas yang sama. Versi rekursif menanggung biaya tambahan berupa pemanggilan fungsi dan tumpukan rekursi. Analisis lengkap ada pada laporan.
 
 ## Dataset
 
-NusaFind menggunakan dataset **Indonesia Tourism Destination** yang tersedia di Kaggle.
+Aplikasi memakai dataset **Indonesia Tourism Destination** dari Kaggle.
 
-- **Nama Dataset:** Indonesia Tourism Destination
-- **Sumber:** [Kaggle – Indonesia Tourism Destination](https://www.kaggle.com/datasets/aprabowo/indonesia-tourism-destination)
-- **Data yang digunakan:** Nama destinasi, kota, dan deskripsi destinasi wisata.
+- **Sumber:** [Indonesia Tourism Destination](https://www.kaggle.com/datasets/aprabowo/indonesia-tourism-destination)
+- **Berkas:** `tourism_with_id.csv`
+- **Kolom yang dipakai:** `Place_Name`, `City`, `Category`, `Description`
 
-Dataset perlu diunduh terlebih dahulu dan ditempatkan pada direktori yang sesuai dengan konfigurasi aplikasi.
+Dataset tidak disertakan dalam repositori jika lisensinya melarang. Unduh dari Kaggle dan letakkan `tourism_with_id.csv` di direktori utama proyek, sejajar dengan `app.py`.
 
 ## Teknologi
 
-| Teknologi | Penggunaan |
+| Teknologi | Kegunaan |
 |---|---|
-| Python | Implementasi algoritma dan logika aplikasi |
-| Streamlit | Antarmuka aplikasi berbasis web |
-| Pandas | Membaca dan mengolah dataset |
+| Python 3 | Implementasi algoritma dan logika server |
+| Flask | REST API dan penyajian halaman |
+| Flask-CORS | Mengizinkan akses API dari origin lain |
+| pandas | Membaca dan mengolah dataset |
+| HTML, Tailwind CSS | Antarmuka web satu halaman |
+| Chart.js | Grafik *running time* |
 
-## Instalasi dan Menjalankan Aplikasi
+## Struktur Proyek
 
-### Persyaratan
+```
+NusaFind/
+├── app.py                  # Backend Flask: algoritma, endpoint, benchmark
+├── frontend/
+│   └── index.html          # Antarmuka web (Dashboard, Search, Analysis)
+├── tourism_with_id.csv     # Dataset (unduh dari Kaggle)
+├── requirements.txt        # Daftar dependensi Python
+└── README.md
+```
 
-Pastikan perangkat telah memiliki:
+## Instalasi
 
-- Python
+### Prasyarat
+
+- Python 3.9 atau lebih baru
 - pip
 - Git
 
-### Langkah Instalasi
+### Langkah
 
-**1. Clone repository**
+1. Clone repositori.
+
+   ```bash
+   git clone <repository-url>
+   cd NusaFind
+   ```
+
+2. Buat dan aktifkan virtual environment.
+
+   ```bash
+   python -m venv venv
+   ```
+
+   Windows:
+
+   ```bash
+   venv\Scripts\activate
+   ```
+
+   Linux atau macOS:
+
+   ```bash
+   source venv/bin/activate
+   ```
+
+3. Pasang dependensi.
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+   Isi `requirements.txt`:
+
+   ```
+   flask
+   flask-cors
+   pandas
+   ```
+
+4. Unduh dataset dari Kaggle, lalu letakkan `tourism_with_id.csv` di direktori utama proyek.
+
+## Menjalankan Aplikasi
 
 ```bash
-git clone <repository-url>
-cd NusaFind
+python app.py
 ```
 
-**2. Buat virtual environment**
+Server berjalan di `http://127.0.0.1:8084`. Buka alamat tersebut di browser. Pastikan halaman menampilkan status hijau "Terhubung ke backend Flask".
 
-```bash
-python -m venv venv
-```
-
-Aktifkan virtual environment:
-
-Windows:
-
-```bash
-venv\Scripts\activate
-```
-
-Linux / macOS:
-
-```bash
-source venv/bin/activate
-```
-
-**3. Instal dependency**
-
-```bash
-pip install streamlit pandas
-```
-
-**4. Siapkan dataset**
-
-Unduh dataset dari Kaggle, kemudian letakkan file CSV pada direktori yang digunakan oleh aplikasi.
-
-**5. Jalankan aplikasi**
-
-```bash
-streamlit run app.py
-```
-
-Setelah aplikasi berjalan, buka alamat lokal yang ditampilkan oleh Streamlit melalui browser.
+Jika `index.html` dibuka langsung dari berkas (`file://`) atau dari server lain seperti Live Server, halaman tetap mencoba terhubung ke `http://127.0.0.1:8084`. Hal ini hanya berhasil karena CORS diaktifkan pada `app.py`.
 
 ## Cara Penggunaan
 
-1. Buka aplikasi NusaFind melalui browser.
-2. Masukkan kata kunci destinasi wisata pada kolom pencarian.
-3. Klik tombol **Cari Destinasi**.
-4. Tunggu hingga proses pencarian selesai.
-5. Lihat daftar destinasi yang sesuai dengan kata kunci.
-6. Amati statistik pencarian yang meliputi jumlah kemunculan, perbandingan karakter, dan waktu eksekusi.
+1. Buka halaman **Search**.
+2. Masukkan kata kunci, misalnya `pantai`.
+3. Pilih algoritma (**Iterative**, **Recursive**, atau **Compare Both**) dan atur input size.
+4. Klik **SEARCH**, lalu lihat daftar destinasi beserta jumlah kemunculan, perbandingan karakter, dan waktu eksekusi.
+5. Buka halaman **Analysis**, pilih input size maksimum dan jumlah pengulangan, lalu klik **RUN BENCHMARK**.
+6. Lihat tabel dan grafik perbandingan *running time* iteratif dan rekursif.
+
+## Dokumentasi API
+
+Semua respons berformat JSON. Nilai `algorithm` yang valid: `iteratif`, `rekursif`, `keduanya`.
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/api/health` | Memeriksa status server dan jumlah data |
+| GET, POST | `/api/search` | Mencari destinasi berdasarkan kata kunci |
+| GET, POST | `/api/benchmark` | Mengukur *running time* pada beberapa input size |
+
+### `GET /api/search`
+
+| Parameter | Wajib | Keterangan |
+|---|---|---|
+| `keyword` | Ya | Kata kunci pencarian |
+| `algorithm` | Tidak | Default `iteratif` |
+| `size` | Tidak | Jumlah destinasi yang diproses, 1 sampai jumlah data (default 50) |
+
+```bash
+curl "http://127.0.0.1:8084/api/search?keyword=pantai&algorithm=keduanya&size=100"
+```
+
+Contoh bentuk respons (nilai hanya ilustrasi):
+
+```json
+{
+  "keyword": "pantai",
+  "algorithm": "keduanya",
+  "input_size": 100,
+  "jumlah_ditemukan": 12,
+  "perbandingan_karakter": 15000,
+  "waktu_eksekusi_ms": 1.2345,
+  "hasil": [
+    {
+      "nama_destinasi": "Nama Destinasi",
+      "kota": "Nama Kota",
+      "kategori": "Bahari",
+      "jumlah_kemunculan": 2
+    }
+  ],
+  "perbandingan_algoritma": {
+    "iteratif": { "perbandingan_karakter": 15000, "waktu_eksekusi_ms": 1.2345, "jumlah_ditemukan": 12 },
+    "rekursif": { "perbandingan_karakter": 15000, "waktu_eksekusi_ms": 2.3456, "jumlah_ditemukan": 12 }
+  }
+}
+```
+
+### `GET /api/benchmark`
+
+| Parameter | Wajib | Keterangan |
+|---|---|---|
+| `keyword` | Ya | Kata kunci pengujian |
+| `algorithm` | Tidak | Default `iteratif`; gunakan `keduanya` untuk membandingkan |
+| `size` | Tidak | Input size maksimum |
+| `repetitions` | Tidak | Jumlah pengulangan per titik, 1 sampai 20 (default 3). Hasil dirata-ratakan. |
+
+```bash
+curl "http://127.0.0.1:8084/api/benchmark?keyword=pantai&algorithm=keduanya&size=200&repetitions=3"
+```
+
+Respons berisi daftar `hasil` dengan field `input_size`, `iteratif_ms`, dan `rekursif_ms` untuk setiap ukuran masukan.
+
+### Kode kesalahan
+
+| Status | Penyebab |
+|---|---|
+| 400 | Parameter tidak valid atau kosong (pesan pada field `error`) |
+| 404 | Endpoint tidak ditemukan |
+| 405 | Method tidak diizinkan |
+
+## Konfigurasi
+
+Konfigurasi diatur lewat *environment variable* (semuanya opsional).
+
+| Variabel | Default | Keterangan |
+|---|---|---|
+| `DATASET_PATH` | `tourism_with_id.csv` | Lokasi berkas dataset |
+| `HOST` | `127.0.0.1` | Alamat server |
+| `PORT` | `8084` | Port server |
+
+Contoh (Windows PowerShell):
+
+```powershell
+$env:PORT = "9000"; python app.py
+```
 
 ## Anggota Kelompok
 
@@ -143,10 +248,7 @@ Setelah aplikasi berjalan, buka alamat lokal yang ditampilkan oleh Streamlit mel
 
 ## Informasi Akademik
 
-**Mata Kuliah:** Analisis dan Kompleksitas Algoritma
+Mata Kuliah: Analisis Kompleksitas Algoritma
+Program Studi S-1 Informatika, Fakultas Informatika, Telkom University, Bandung, 2026.
 
-Proyek ini dikembangkan untuk mengimplementasikan algoritma Naive String Matching serta mengamati proses dan kinerja pencocokan pola pada dataset destinasi wisata Indonesia.
-
----
-
-*Dikembangkan untuk keperluan akademik.*
+Proyek ini dikembangkan untuk keperluan akademik.
