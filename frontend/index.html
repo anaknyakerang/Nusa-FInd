@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>NusaMatch – Indonesia Tourism Analyzer</title>
+    <title>NusaFind – Indonesia Tourism Analyzer</title>
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <link
@@ -127,7 +127,7 @@
             N
           </div>
           <span class="jk font-extrabold text-sm tracking-widest"
-            >NUSAMATCH</span
+            >NUSAFIND</span
           >
         </div>
         <nav class="flex">
@@ -212,8 +212,7 @@
           <input
             id="kwS"
             class="inp mb-5"
-            value="pantai"
-            placeholder="pantai, gunung, budaya, sejarah…"
+            placeholder="pantai, gunung, museum"
           />
           <div class="grid md:grid-cols-2 gap-5 mb-5">
             <div>
@@ -568,8 +567,11 @@
         return v;
       }
       function sync() {
-        const a = clampSize($("sizeA")),
-          s = clampSize($("sizeS"));
+        // hanya membaca nilai, jangan menimpa input selagi user mengetik
+        const val = (id) =>
+          Math.max(1, Math.min(maxSize, parseInt($(id).value) || 1));
+        const a = val("sizeA"),
+          s = val("sizeS");
         document
           .querySelectorAll("#sizesA .chip")
           .forEach((c) => c.classList.toggle("on", +c.textContent === a));
@@ -580,9 +582,15 @@
           "Diuji pada: " + benchSizes(a).join(", ") + " destinasi";
       }
       $("sizeS").oninput = $("sizeA").oninput = sync;
+      $("sizeS").onchange = $("sizeA").onchange = (e) => {
+        clampSize(e.target);
+        sync();
+      };
 
       async function probe() {
         $("mode").textContent = "Memeriksa backend…";
+        // kunci tombol sampai mode (backend/lokal) sudah pasti
+        $("goS").disabled = $("goA").disabled = true;
         try {
           const base =
             location.protocol === "file:"
@@ -609,6 +617,9 @@
           $("retry").onclick = probe;
         }
         buildPresets();
+        clampSize($("sizeS"));
+        clampSize($("sizeA"));
+        $("goS").disabled = $("goA").disabled = false;
       }
 
       /* ---------- Search & benchmark: backend atau lokal ---------- */
@@ -656,6 +667,14 @@
           );
           const j = await r.json();
           if (!r.ok) throw new Error(j.error);
+          // mode "keduanya": hasil bisa berada di dalam perbandingan_algoritma
+          if (!j.hasil && j.perbandingan_algoritma) {
+            const first = Object.values(j.perbandingan_algoritma)[0];
+            j.hasil = first.hasil;
+            j.jumlah_ditemukan ??= first.jumlah_ditemukan;
+          }
+          j.hasil ??= [];
+          j.jumlah_ditemukan ??= j.hasil.length;
           return j;
         }
         return localSearch(kw.toLowerCase(), algo, size);
@@ -711,7 +730,9 @@
         };
         $("algoS").appendChild(b);
       });
-      $("kwS").onkeydown = (e) => e.key === "Enter" && $("goS").click();
+      $("kwS").onkeydown = (e) => {
+        if (e.key === "Enter") $("goS").click();
+      };
       $("goS").onclick = async () => {
         const kw = $("kwS").value.trim();
         if (!kw) return fail("Isi keyword dulu.");
